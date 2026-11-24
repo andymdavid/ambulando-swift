@@ -777,6 +777,9 @@ done, notification detail, Search (iPhone). The round 6 composer (6.4) and Membe
   installer (`MacTitleBarSearch`) now puts a frame-coloured backdrop behind the title bar and hides the system's
   material views there while in full screen (and when launched straight into it). Measured: title bar and sidebar both
   F8F8F9, with the grey gap above the panel. `-UXFullScreen YES` (sample app) enters full screen at launch.
+- Fix 2 (Andy): outside full screen the window was blank grey: the backdrop's parent spans the whole window there, so
+  it covered the content. The backdrop now sits in the title bar view and shows only in full screen. Checked both:
+  windowed renders as before; full screen has the grey bar and the gap.
 
 ### 6.10 Activity page (`feat(mac): Activity, the workspace's work in progress`)
 - Round 8 (https://claude.ai/artifact/Y7n4F4tTJt1BcMRr8y5K9G), 8.1 approved. New `MacActivity.swift`: Activity in the

@@ -56,15 +56,20 @@ struct MacTitleBarSearchInstaller: NSViewRepresentable {
             // UX lab: in full screen macOS moves the title bar into its own window and paints it opaque white, so the
             // content panel's top gap disappeared into it. The frame colour sits behind the title bar, and the system's
             // backgrounds there are switched off whenever the window enters full screen.
-            let backdrop = FrameBackdrop()
-            backdrop.translatesAutoresizingMaskIntoConstraints = false
-            titlebar.addSubview(backdrop, positioned: .below, relativeTo: nil)
-            NSLayoutConstraint.activate([
-                backdrop.leadingAnchor.constraint(equalTo: titlebar.leadingAnchor),
-                backdrop.trailingAnchor.constraint(equalTo: titlebar.trailingAnchor),
-                backdrop.topAnchor.constraint(equalTo: titlebar.topAnchor),
-                backdrop.bottomAnchor.constraint(equalTo: titlebar.bottomAnchor),
-            ])
+            // Inside the title bar view itself (the close button's parent), at the back: its container spans the whole
+            // window outside full screen, which covered the content.
+            if let bar = window.standardWindowButton(.closeButton)?.superview {
+                let backdrop = FrameBackdrop()
+                backdrop.isHidden = true   // full screen only; outside it this view spans the whole window
+                backdrop.translatesAutoresizingMaskIntoConstraints = false
+                bar.addSubview(backdrop, positioned: .below, relativeTo: nil)
+                NSLayoutConstraint.activate([
+                    backdrop.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
+                    backdrop.trailingAnchor.constraint(equalTo: bar.trailingAnchor),
+                    backdrop.topAnchor.constraint(equalTo: bar.topAnchor),
+                    backdrop.bottomAnchor.constraint(equalTo: bar.bottomAnchor),
+                ])
+            }
             for name in [NSWindow.didEnterFullScreenNotification, NSWindow.didExitFullScreenNotification] {
                 NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak titlebar] note in
                     let full = (note.object as? NSWindow)?.styleMask.contains(.fullScreen) ?? false
@@ -83,10 +88,11 @@ struct MacTitleBarSearchInstaller: NSViewRepresentable {
             }
         }
 
-        /// The title bar's own material views (opaque in full screen).
+        /// In full screen: the title bar's own material views (opaque there) off, the frame-coloured backdrop on.
         static func systemBackgrounds(in view: NSView, hidden: Bool) {
             for subview in view.subviews {
                 if subview is NSVisualEffectView { subview.isHidden = hidden }
+                if subview is FrameBackdrop { subview.isHidden = !hidden }
                 systemBackgrounds(in: subview, hidden: hidden)
             }
         }
