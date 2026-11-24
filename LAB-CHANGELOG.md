@@ -772,6 +772,11 @@ done, notification detail, Search (iPhone). The round 6 composer (6.4) and Membe
   Deck / Unpin from Deck in the ••• menus of task and document rows; the task and document crumb rows show the pin;
   the title-bar pin goes on Mac tasks and documents (shared `SurfaceShell`, `#if os(macOS)`). Channels and
   conversations keep theirs (title bar, thread header).
+- Fix (Andy): in full screen the content panel ran into the title bar. macOS moves the title bar into its own window
+  in full screen and paints it opaque white (in a window it is see-through, showing the grey frame). The title-bar
+  installer (`MacTitleBarSearch`) now puts a frame-coloured backdrop behind the title bar and hides the system's
+  material views there while in full screen (and when launched straight into it). Measured: title bar and sidebar both
+  F8F8F9, with the grey gap above the panel. `-UXFullScreen YES` (sample app) enters full screen at launch.
 
 ### 6.10 Activity page (`feat(mac): Activity, the workspace's work in progress`)
 - Round 8 (https://claude.ai/artifact/Y7n4F4tTJt1BcMRr8y5K9G), 8.1 approved. New `MacActivity.swift`: Activity in the

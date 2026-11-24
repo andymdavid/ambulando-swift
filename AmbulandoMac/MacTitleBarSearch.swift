@@ -53,9 +53,55 @@ struct MacTitleBarSearchInstaller: NSViewRepresentable {
                 host.centerXAnchor.constraint(equalTo: titlebar.centerXAnchor),
                 host.centerYAnchor.constraint(equalTo: titlebar.centerYAnchor),
             ])
+            // UX lab: in full screen macOS moves the title bar into its own window and paints it opaque white, so the
+            // content panel's top gap disappeared into it. The frame colour sits behind the title bar, and the system's
+            // backgrounds there are switched off whenever the window enters full screen.
+            let backdrop = FrameBackdrop()
+            backdrop.translatesAutoresizingMaskIntoConstraints = false
+            titlebar.addSubview(backdrop, positioned: .below, relativeTo: nil)
+            NSLayoutConstraint.activate([
+                backdrop.leadingAnchor.constraint(equalTo: titlebar.leadingAnchor),
+                backdrop.trailingAnchor.constraint(equalTo: titlebar.trailingAnchor),
+                backdrop.topAnchor.constraint(equalTo: titlebar.topAnchor),
+                backdrop.bottomAnchor.constraint(equalTo: titlebar.bottomAnchor),
+            ])
+            for name in [NSWindow.didEnterFullScreenNotification, NSWindow.didExitFullScreenNotification] {
+                NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak titlebar] note in
+                    let full = (note.object as? NSWindow)?.styleMask.contains(.fullScreen) ?? false
+                    MainActor.assumeIsolated { if let titlebar { Self.systemBackgrounds(in: titlebar, hidden: full) } }
+                }
+            }
+            // Lab flag (sample app only): `-UXFullScreen YES` enters full screen at launch, for captures.
+            if FixtureEnvironment.requested, UserDefaults.standard.bool(forKey: "UXFullScreen"), !window.styleMask.contains(.fullScreen) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak window] in window?.toggleFullScreen(nil) }
+            }
+            // A window restored straight into full screen never posts "did enter".
+            if window.styleMask.contains(.fullScreen) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak titlebar] in
+                    if let titlebar { Self.systemBackgrounds(in: titlebar, hidden: true) }
+                }
+            }
+        }
+
+        /// The title bar's own material views (opaque in full screen).
+        static func systemBackgrounds(in view: NSView, hidden: Bool) {
+            for subview in view.subviews {
+                if subview is NSVisualEffectView { subview.isHidden = hidden }
+                systemBackgrounds(in: subview, hidden: hidden)
+            }
         }
 
         static let id = NSUserInterfaceItemIdentifier("ux.titlebar.search")
+    }
+
+    /// Paints the window frame's colour (`Amb.sidebar`), following light and dark.
+    private final class FrameBackdrop: NSView {
+        override func draw(_ dirtyRect: NSRect) {
+            NSColor(Amb.sidebar).setFill()
+            dirtyRect.fill()
+        }
+        override func viewDidChangeEffectiveAppearance() { needsDisplay = true }
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
 
     /// The title bar treats a press as the start of a window drag; this host keeps presses for its button, and takes
